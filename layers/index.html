@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layers: Personal Textbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm study companion, warm but exact.
+   IDEA: a textbook page with a highlighter and margin notes layered on top.
+   PICTURE: the working lesson itself, with highlighted personal passages and margin "?" tabs.
+   COLOUR and TYPE: paper white, ink, highlighter yellow for personalized text, one coral accent; Literata to read, Outfit for controls.
+   LAYOUT: setup form in one column; lesson = view tabs, section rail, reading column; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#fdfcf8,#16171b);--card:light-dark(#fff,#1f2026);--ink:light-dark(#1c1d24,#ecebe6);--mute:light-dark(#62636d,#a3a4ad);--line:light-dark(#e4e1d8,#33343c);--hi:light-dark(#fff0a3,#5a4b10);--hiE:light-dark(#e8c94a,#a3871f);--acc:light-dark(#d9442f,#ff7a63);--ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#b3261e,#ff8a80);--soft:light-dark(#f4f1e8,#25262d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px);font-weight:600}
+h2{font:600 clamp(24px,3.4vw,32px)/1.1 Literata,Georgia,serif}
+h3{font-size:18px;font-weight:600}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:not-allowed}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.small{font-size:13px;color:var(--mute)}
+/* setup */
+#setup{max-width:760px}
+#setup .lede{font:17px/1.55 Literata,Georgia,serif;color:var(--mute);margin:12px 0 28px;max-width:62ch}
+label{display:block;font-weight:500;margin:18px 0 6px}
+textarea{width:100%;min-height:260px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:16px/1.55 Literata,Georgia,serif;resize:vertical}
+select,input[type=text],input[type=password],input[type=url]{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+#ainote{min-height:1.4em}
+#aifields .go{margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:99px;padding:0 14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.go{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:24px}
+#steps{list-style:none;padding:0;margin:20px 0 0}
+#steps li{padding:6px 0;color:var(--mute)}
+#steps li.run{color:var(--ink)}#steps li.run::before{content:"◌ ";animation:sp 1s linear infinite;display:inline-block}
+#steps li.done{color:var(--ok)}#steps li.done::before{content:"✓ "}
+#steps li.fail{color:var(--bad)}#steps li.fail::before{content:"✕ "}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#steps li.run::before{animation:none}}
+.err{color:var(--bad);margin-top:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#ankimsg{flex-basis:100%;text-align:end;font-size:14px;color:var(--mute)}
+#ankimsg.err{color:var(--bad);margin:0}
+#ankimsg:empty{display:none}
+/* lesson */
+#lesson[hidden],#setup[hidden]{display:none}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.meta{display:flex;gap:8px;flex-wrap:wrap}
+.tag{background:var(--soft);border-radius:99px;padding:4px 12px;font-size:14px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin:20px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.view{padding-top:24px}
+.grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:4px}
+.rail button{text-align:start;border:0;background:none;padding:10px 12px;min-height:44px;line-height:1.3;color:var(--mute)}
+.rail button[aria-current=true]{background:var(--soft);color:var(--ink);font-weight:500}
+.rail button.done::after{content:" ✓";color:var(--ok)}
+.read{max-width:70ch}
+.read p{font:17px/1.7 Literata,Georgia,serif;margin:0 0 18px}
+.pz{background:linear-gradient(transparent 8%,var(--hi) 8%,var(--hi) 92%,transparent 92%);box-shadow:inset 3px 0 var(--hiE);padding:4px 10px;border-radius:4px}
+.pwrap{position:relative}
+.qtab{position:absolute;right:-56px;top:0;width:40px;min-height:40px;padding:0;border-radius:50%;background:var(--acc);color:#fff;border:0;font-weight:700}
+.legend{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:8px 0 22px}
+.legend i{display:inline-block;width:28px;height:14px;background:var(--hi);box-shadow:inset 3px 0 var(--hiE)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 22px}
+.card h3{margin-bottom:10px}
+.kicker{font-size:13px;color:var(--acc);font-weight:600;margin-bottom:6px}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:start;line-height:1.35;padding:10px 14px}
+.opt.right{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.opt.wrong{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.opt.pick{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.why{margin-top:10px;font-size:15px}
+.tl{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.tl li{display:flex;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:6px 6px 6px 14px;border:1px solid transparent}
+.tl li span{flex:1}
+.tl li.right{border-color:var(--ok)}.tl li.wrong{border-color:var(--bad)}
+.tl button{min-width:44px;padding:0}
+.mn{font:600 20px/1.4 Literata,Georgia,serif;margin:6px 0 10px}
+.mn b{color:var(--acc)}
+.quiz .qi{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.score{font-size:40px;font-weight:600}
+.gg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:12px}
+.gg ul{margin:6px 0 0;padding-left:20px}
+/* slides */
+.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding-bottom:8px}
+.slide{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/9;min-height:300px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,4vw,44px);display:flex;flex-direction:column;overflow:auto}
+.slide h2{margin-bottom:18px}
+.slide ul{font-size:clamp(16px,2vw,21px);line-height:1.45;margin:0;padding-left:22px}
+.slide li{margin-bottom:8px}
+.slide .n{margin-top:auto;padding-top:12px;font-size:13px;color:var(--mute)}
+.deckbar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.narr{font:16px/1.6 Literata,Georgia,serif;color:var(--mute);margin-top:14px;max-width:75ch}
+/* audio */
+.turn{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px;border-radius:12px}
+.turn .who{font-weight:600}.turn.S .who{color:var(--acc)}
+.turn p{margin:0;font:17px/1.6 Literata,Georgia,serif}
+.turn.on{background:var(--hi)}
+.cc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.cc span{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:14px;transition:background .3s}
+.cc span.on{background:var(--ink);color:var(--bg)}
+/* mind map */
+.mm details{margin-left:18px;border-left:2px solid var(--line);padding-left:12px}
+.mm>details{margin-left:0;border:0;padding:0}
+.mm summary{cursor:pointer;padding:8px 0;font-weight:500;list-style:none;min-height:40px}
+.mm summary::before{content:"+ ";color:var(--acc);font-weight:700}
+.mm details[open]>summary::before{content:"− "}
+.mm>details>summary{font:600 22px/1.2 Literata,Georgia,serif}
+.leaf{margin:4px 0 4px 18px;padding:8px 12px;background:var(--soft);border-radius:10px;font-size:15px}
+.leaf b{display:block}
+pre.src{white-space:pre-wrap;font:16px/1.65 Literata,Georgia,serif;max-width:75ch}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.rail{position:static;flex-direction:row;overflow-x:auto}.rail button{flex:none;max-width:220px}.qtab{position:static;margin:-6px 0 14px;width:auto;border-radius:99px;padding:0 14px}}
+@media(max-width:600px){.row,.gg{grid-template-columns:minmax(0,1fr)}.slide{aspect-ratio:auto;min-height:360px}.turn{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section id="setup">
+  <h1>Turn any textbook section into a lesson that fits you</h1>
+  <p class="lede">Paste a passage, choose a reading level and an interest. Layers rewrites it for you, highlights the parts it personalized, and builds questions, a quiz, slides, an audio lesson and a mind map from it.</p>
+  <label for="src">Source material</label>
+  <textarea id="src"></textarea>
+  <div class="go" style="margin-top:8px"><label for="file" class="small" style="margin:0">Or load a .txt / .md file:</label><input id="file" type="file" accept=".txt,.md,text/plain,text/markdown"></div>
+  <p class="small">The passage already in the box is a sample written for this page. For a PDF, copy its text and paste it here.</p>
+  <div class="row">
+    <div><label for="grade">Reading level</label>
+      <select id="grade"><option>Grade 5</option><option>Grade 6</option><option selected>Grade 7</option><option>Grade 8</option><option>Grade 9</option><option>Grade 10</option><option>Grade 11</option><option>Grade 12</option><option>Undergraduate</option></select></div>
+    <div><label for="custom">Your own interest (optional)</label><input id="custom" type="text" placeholder="e.g. skateboarding"></div>
+  </div>
+  <label>Interest</label>
+  <div class="chips" id="interests"></div>
+  <label for="aiprov">Which AI</label>
+  <select id="aiprov">
+    <option value="">Choose an AI</option>
+    <option value="claude">Claude on this page</option>
+    <option value="anthropic">Anthropic API</option>
+    <option value="openai">OpenAI</option>
+    <option value="gemini">Google Gemini</option>
+    <option value="openrouter">OpenRouter</option>
+    <option value="custom">Custom (OpenAI-compatible)</option>
+  </select>
+  <div id="aifields" hidden>
+    <div class="row">
+      <div><label for="aikey">API key</label><input id="aikey" type="password" autocomplete="off" spellcheck="false"></div>
+      <div><label for="aimodel">Model (optional)</label><input id="aimodel" type="text" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div id="aibasewrap" hidden>
+      <label for="aibase">Base URL</label>
+      <input id="aibase" type="url" placeholder="https://api.x.ai/v1" autocomplete="off" spellcheck="false">
+    </div>
+    <p class="small" style="margin:8px 0">Your key stays in this browser only. It is never written into the lesson, and it is sent only to the provider you chose.</p>
+    <div class="go" style="margin-top:8px"><button type="button" id="aiclear">Clear key</button></div>
+  </div>
+  <p class="small" id="ainote"></p>
+  <div class="go"><button class="pri" id="gen">Build my lesson</button><button id="resume" hidden>Open last lesson</button></div>
+  <ol id="steps"></ol>
+  <div class="err" id="err" role="alert"></div>
+</section>
+
+<section id="lesson" hidden>
+  <div class="top">
+    <div><h2 id="ltitle"></h2><div class="meta" id="lmeta" style="margin-top:10px"></div></div>
+    <div class="acts"><button id="anki" disabled>Download Anki deck</button><button id="newl">New lesson</button><div id="ankimsg" role="alert"></div></div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="view" id="view"></div>
+</section>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr = x => Array.isArray(x) ? x : [];
+const INTERESTS = ['Sports','Music','Food','Gaming','Art','Animals','Fashion','Space'];
+const SAMPLE = `Forces Come in Pairs
+Whenever one object pushes or pulls on another, the second object pushes or pulls back. This idea is Newton's third law of motion: for every action force there is a reaction force that is equal in size and opposite in direction. When you lean on a wall, you push on the wall, and the wall pushes back on you with exactly the same strength. If it did not, you would fall through it.
+
+Action and Reaction Act on Different Objects
+A common mistake is to think the two forces cancel out. They do not, because they act on different objects. When you kick a ball, your foot pushes on the ball and the ball pushes back on your foot. The ball speeds away because the force on it is not balanced by anything else acting on the ball. Your foot slows down because the ball's force acts on your foot. The forces are equal, but the effects can look very different, because the objects have different masses.
+
+Everyday Examples
+Walking depends on the third law. Your foot pushes backward on the ground, and the ground pushes forward on your foot, moving you ahead. A swimmer pushes water backward and is pushed forward. A rocket works the same way in empty space: it forces hot gas out of its engine, and the gas pushes the rocket in the opposite direction. A rocket launch happens in stages: the engines ignite, the exhaust gas is pushed downward, the gas pushes the rocket upward, the upward force grows larger than the rocket's weight, and the rocket lifts off.`;
+
+const KEY = 'layers-lesson-v1';
+const AI_KEY = 'layers-ai-v1';
+const AI = {
+  anthropic: {placeholder:'claude-sonnet-5-5', models:{default:'claude-sonnet-5-5', complex:'claude-opus-5-5', quick:'claude-haiku-5-5'}},
+  openai: {placeholder:'gpt-6.2-sol', models:{default:'gpt-6.2-sol', complex:'gpt-6.2-astra', quick:'gpt-6.2-sol'}},
+  gemini: {placeholder:'gemini-4-hydrogen', models:{default:'gemini-4-hydrogen', complex:'gemini-4-carbon', quick:'gemini-3.5-flash-lite'}},
+  openrouter: {placeholder:'anthropic/claude-sonnet-5.5', models:{default:'anthropic/claude-sonnet-5.5', complex:'anthropic/claude-opus-5.5', quick:'anthropic/claude-haiku-5.5'}},
+  custom: {placeholder:'model-id', models:{}}
+};
+let L = null, view = 'text', sec = 0, ans = {}, quizSel = {}, quizDone = {}, tlOrder = {}, tlChecked = {}, openQ = {}, ttsApi = null, speakingId = null;
+let interest = 'Sports';
+
+const claudeOnPage = () => !!(window.claude && claude.use);
+const loadAi = () => {
+  try { const o = JSON.parse(localStorage.getItem(AI_KEY) || '{}'); return {provider:String(o.provider||''), model:String(o.model||''), base:String(o.base||''), key:String(o.key||'')}; }
+  catch(e){ return {provider:'', model:'', base:'', key:''}; }
+};
+const saveAi = o => { try { localStorage.setItem(AI_KEY, JSON.stringify({provider:o.provider||'', model:o.model||'', base:o.base||'', key:o.key||''})); } catch(e){} };
+const formAi = () => ({provider:$('#aiprov').value, model:$('#aimodel').value.trim(), base:$('#aibase').value.trim(), key:$('#aikey').value});
+const persistAi = () => saveAi(formAi());
+function aiReady(){
+  const a = formAi();
+  if (!a.provider) return false;
+  if (a.provider === 'claude') return claudeOnPage();
+  if (!a.key) return false;
+  if (a.provider === 'custom' && !a.base) return false;
+  return true;
+}
+function updateAiUi(){
+  const a = formAi(), p = a.provider, spec = AI[p];
+  const claudeOk = claudeOnPage();
+  $('#aiprov').querySelector('option[value="claude"]').disabled = !claudeOk;
+  $('#aifields').hidden = !p || p === 'claude';
+  $('#aibasewrap').hidden = p !== 'custom';
+  if (spec && spec.placeholder) $('#aimodel').placeholder = spec.placeholder;
+  let note = '';
+  if (!p) note = 'Choose which AI to use. Claude on this page is available only on claude.ai; otherwise use your own API key.';
+  else if (p === 'claude' && !claudeOk) note = 'Claude on this page works only when this file is open on claude.ai. Pick another provider and paste your own key.';
+  else if (p !== 'claude' && !a.key) note = 'Paste your own API key for this provider to build a lesson.';
+  else if (p === 'custom' && !a.base) note = 'Enter the OpenAI-compatible base URL your provider gave you (for example https://api.x.ai/v1).';
+  $('#ainote').textContent = note;
+  if (!$('#steps li.run')) $('#gen').disabled = !aiReady();
+}
+function initAi(){
+  const saved = loadAi();
+  const claudeOk = claudeOnPage();
+  $('#aiprov').querySelector('option[value="claude"]').disabled = !claudeOk;
+  $('#aiprov').value = claudeOk ? 'claude' : (saved.provider && saved.provider !== 'claude' ? saved.provider : '');
+  $('#aimodel').value = saved.model;
+  $('#aibase').value = saved.base;
+  $('#aikey').value = saved.key;
+  updateAiUi();
+}
+function pickModel(a, tier){
+  if (a.model) return a.model;
+  const m = (AI[a.provider] && AI[a.provider].models) || {};
+  return m[tier] || m.default || '';
+}
+function parseModelJson(raw){
+  if (raw && typeof raw === 'object') return raw;
+  const t = String(raw || '').replace(/^[\s\S]*?(\{)/,'$1').replace(/\}[^}]*$/,'}');
+  return JSON.parse(t);
+}
+function scrub(s, key){
+  s = String(s || '');
+  if (key && key.length > 3) s = s.split(key).join('[key]');
+  return s.replace(/sk-[a-zA-Z0-9_-]+/g, '[key]');
+}
+function apiError(status, body, key){
+  let msg = '';
+  try { const j = JSON.parse(body); msg = (j.error && (j.error.message || j.error.status)) || j.message || ''; } catch(e){ msg = ''; }
+  msg = scrub(msg, key);
+  if (status === 401 || status === 403) return 'That API key was refused. Check the key and try again.';
+  if (status === 429 || /quota|rate.?limit/i.test(msg)) return 'This API says you have hit a limit or quota. Wait a bit or check your plan.';
+  if (status === 402 || /billing|payment/i.test(msg)) return 'This API says there is a billing problem. Check your plan.';
+  if (status >= 500) return 'The provider had a server error. Try again in a moment.';
+  if (msg && msg.length < 220) return 'The provider returned an error: ' + msg;
+  if (!status) return 'The request was blocked or the network failed. This can happen when a provider blocks browser requests (CORS) or you are offline.';
+  return 'The provider returned an error (' + status + ').';
+}
+function chatUrl(base){
+  const u = String(base || '').trim().replace(/\/+$/, '');
+  if (!u) return '';
+  return /\/chat\/completions$/i.test(u) ? u : u + '/chat/completions';
+}
+async function postJson(url, headers, body){
+  let res;
+  try { res = await fetch(url, {method:'POST', headers, body:JSON.stringify(body)}); }
+  catch(e){ throw {message: apiError(0, '')}; }
+  const text = await res.text();
+  if (!res.ok) throw {message: apiError(res.status, text, headers['x-api-key'] || (headers.Authorization||headers.authorization||'').replace(/^Bearer\s+/i,'') || headers['x-goog-api-key'])};
+  try { return JSON.parse(text); } catch(e){ throw {message:'The provider returned a reply that was not valid JSON. Try again.'}; }
+}
+function openaiHeaders(key, extra){
+  return Object.assign({'content-type':'application/json', Authorization:'Bearer ' + key}, extra || {});
+}
+async function askApi(prompt, tier){
+  const a = formAi();
+  if (!a.provider || a.provider === 'claude') throw {message:'Choose an AI provider and paste your own API key. This page will not use someone else\'s Claude account.'};
+  if (!a.key) throw {message:'Paste your own API key for this provider to build a lesson.'};
+  if (a.provider === 'custom' && !a.base) throw {message:'Enter the OpenAI-compatible base URL your provider gave you.'};
+  const model = pickModel(a, tier || 'default');
+  if (!model) throw {message:'Enter the model name your provider expects.'};
+  const q = /\bJSON\b/i.test(prompt) ? prompt : prompt + '\n\nReturn a single JSON object only.';
+  let data, text = '';
+  if (a.provider === 'anthropic'){
+    data = await postJson('https://api.anthropic.com/v1/messages', {
+      'content-type':'application/json',
+      'x-api-key': a.key,
+      'anthropic-version':'2026-10-21',
+      'anthropic-dangerous-direct-browser-access':'true'
+    }, {model, max_tokens:16384, messages:[{role:'user', content:q}]});
+    text = arr(data.content).map(b => b && b.text || '').join('\n');
+  } else if (a.provider === 'gemini'){
+    data = await postJson('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      'content-type':'application/json',
+      'x-goog-api-key': a.key
+    }, {contents:[{role:'user', parts:[{text:q}]}], generationConfig:{responseMimeType:'application/json'}});
+    text = arr(data.candidates).flatMap(c => arr(c && c.content && c.content.parts)).map(p => p && p.text || '').join('\n');
+  } else {
+    const url = a.provider === 'openai' ? 'https://api.openai.com/v1/chat/completions'
+      : a.provider === 'openrouter' ? 'https://openrouter.ai/api/v1/chat/completions'
+      : chatUrl(a.base);
+    const extra = a.provider === 'openrouter' ? {'HTTP-Referer': location.origin || 'http://localhost', 'X-Title':'Layers'} : null;
+    data = await postJson(url, openaiHeaders(a.key, extra), {model, messages:[{role:'user', content:q}], response_format:{type:'json_object'}});
+    const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+    text = msg && (typeof msg.content === 'string' ? msg.content : arr(msg.content).map(p => p && (p.text || p) || '').join('\n')) || '';
+  }
+  return parseModelJson(text);
+}
+
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({L, quizDone})); } catch(e){} };
+try { if (localStorage.getItem(KEY)) $('#resume').hidden = false; } catch(e){}
+$('#src').value = SAMPLE;
+const drawChips = () => $('#interests').innerHTML = INTERESTS.map(i => `<button class="chip" data-int="${i}" aria-pressed="${!$('#custom').value.trim() && i===interest}">${i}</button>`).join('');
+drawChips();
+initAi();
+$('#custom').addEventListener('input', drawChips);
+$('#aiprov').addEventListener('change', () => { persistAi(); updateAiUi(); });
+$('#aikey').addEventListener('input', () => { persistAi(); updateAiUi(); });
+$('#aimodel').addEventListener('input', persistAi);
+$('#aibase').addEventListener('input', () => { persistAi(); updateAiUi(); });
+[0, 250, 1000, 3000].forEach(ms => setTimeout(() => {
+  if (claudeOnPage() && !$('#aiprov').value) { $('#aiprov').value = 'claude'; persistAi(); }
+  updateAiUi();
+}, ms));
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => $('#src').value = t); });
+
+const STEPS = [['text','Rewriting at your level, with personal examples'],['qa','Writing embedded questions and quizzes'],['views','Building slides, mind map, timeline and memory aid'],['audio','Scripting the audio lesson']];
+const step = (id, st) => { const li = document.getElementById('st-'+id); if (li) li.className = st; };
+
+let S = null;
+async function getSample(){
+  if (S) return S;
+  if (!window.claude || !claude.use) throw {message:'This page needs to be opened on claude.ai to generate lessons.'};
+  S = await claude.use('sample');
+  if (!S) throw {message:'Generating needs Claude, which this view can\'t reach. Open the page on claude.ai.'};
+  return S;
+}
+async function ask(prompt, tier){
+  if (formAi().provider !== 'claude') return askApi(prompt, tier);
+  const s = await getSample();
+  const opts = {modelTier: tier || 'default'};
+  if (s.json) { try { const v = await s.json(prompt, opts); if (v && typeof v === 'object') return v; } catch(e){ if (e && e.code) throw e; } }
+  const r = await s(prompt, opts);
+  const t = String(r.text||'').replace(/^[\s\S]*?(\{)/,'$1').replace(/\}[^}]*$/,'}');
+  return JSON.parse(t);
+}
+const lessonText = () => JSON.stringify(L.sections.map((s,i) => ({section:i, heading:s.heading, paragraphs:s.paragraphs.map((p,j)=>`[${j}] ${p.text}`)})));
+const ctx = () => `The learner reads at ${L.grade} level and is interested in ${L.interest}. Write at that reading level. Use only facts found in the lesson below; never add new facts.`;
+const normQ = q => {
+  const options = arr(q && q.options).map(String).slice(0,5);
+  const a = Number(q && q.answer);
+  return (q && q.q && options.length >= 2 && Number.isInteger(a) && a >= 0 && a < options.length) ? {q:String(q.q), options, answer:a, why:String(q.why||''), skill:String(q.skill||''), p:Number(q.p)||0} : null;
+};
+
+async function generate(){
+  const src = $('#src').value.trim();
+  $('#err').textContent = '';
+  if (src.length < 200) { $('#err').textContent = 'Paste at least a paragraph or two of source material.'; return; }
+  const grade = $('#grade').value, intr = $('#custom').value.trim() || interest;
+  $('#gen').disabled = true;
+  $('#steps').innerHTML = STEPS.map(([id,t]) => `<li id="st-${id}">${t}</li>`).join('');
+  step('text','run');
+  try {
+    const r = await ask(`You adapt textbook material for one learner. Reading level: ${grade}. Personal interest: ${intr}.
+Rewrite the SOURCE so its Flesch-Kincaid grade is close to ${grade}, keeping every key fact, term and concept. Do not add facts that are not in the source and do not drop key ideas.
+Organize it into 2 to 6 sections with clear headings that follow the source's own structure.
+Personalize in a focused way: in each section pick only the 1 or 2 passages that best lend themselves to an example from "${intr}", and rewrite only those as relatable examples tied to ${intr}, still teaching the same concept accurately. Mark those paragraphs "personalized": true. All other paragraphs are faithful re-levelled text with "personalized": false.
+Return JSON only, no prose: {"title": string, "sections": [{"heading": string, "paragraphs": [{"text": string, "personalized": boolean}]}]}
+
+SOURCE:
+${src.slice(0, 14000)}`, 'complex');
+    const sections = arr(r.sections).map(s => ({heading:String(s.heading||'Section'), paragraphs:arr(s.paragraphs).filter(p=>p&&p.text).map(p=>({text:String(p.text), personalized:!!p.personalized})), embedded:[], quiz:[]})).filter(s=>s.paragraphs.length);
+    if (!sections.length) throw {message:'The rewrite came back empty. Try again.'};
+    L = {title:String(r.title||'Your lesson'), grade, interest:intr, source:src, sections, slides:[], mindmap:null, timeline:null, mnemonic:null, dialogue:[], concepts:[], pending:{qa:1,views:1,audio:1}};
+    ans = {}; quizSel = {}; quizDone = {}; tlOrder = {}; tlChecked = {}; openQ = {}; sec = 0; view = 'text';
+    step('text','done');
+    showLesson();
+  } catch(e) {
+    step('text','fail'); $('#gen').disabled = false;
+    $('#err').textContent = e && e.code === 'not_granted' ? 'Layers needs permission to ask Claude. Allow it and try again.' : e && e.code === 'rate_limited' ? 'Too many requests right now. Wait a minute and try again.' : (e && e.message) || 'Something went wrong. Try again.';
+    return;
+  }
+  $('#gen').disabled = false;
+  const T = lessonText();
+  const jobs = [
+    ['qa', ask(`${ctx()}
+For EACH section of the lesson, write:
+- "embedded": 1 or 2 multiple-choice questions, each tied to one paragraph index "p" in that section, checking the idea in that paragraph.
+- "quiz": 5 multiple-choice questions on the whole section, mixing difficulties and types (recall, understanding, application to a new situation, spotting a misconception). Give each a short "skill" label naming the concept tested.
+Every question has 4 options, "answer" = index of the single correct option, and "why" = one or two sentences explaining the right answer.
+Return JSON only: {"sections":[{"embedded":[{"p":0,"q":"","options":["","","",""],"answer":0,"why":""}],"quiz":[{"q":"","options":["","","",""],"answer":0,"why":"","skill":""}]}]} with exactly ${L.sections.length} entries in order.
+LESSON: ${T}`), r => { arr(r.sections).forEach((s,i) => { if (!L.sections[i]) return; L.sections[i].embedded = arr(s.embedded).map(normQ).filter(Boolean); L.sections[i].quiz = arr(s.quiz).map(normQ).filter(Boolean); }); }],
+    ['views', ask(`${ctx()}
+Build these study views of the lesson:
+1. "slides": 6 to 10 slides like a short class. Slide 1 opens with an interest-capturing question. Cover the core ideas briefly. Include one slide with a quick activity. Each slide: "title", 2 to 4 short "bullets", and "narration" (2 to 4 natural spoken sentences that complement the bullets rather than reading them).
+2. "mindmap": a hierarchy {"label", "children":[...]} rooted at the lesson topic, 3 to 6 main branches, up to 3 levels deep; leaves may carry "note" (one short sentence from the lesson).
+3. "timeline": if the lesson contains an ordered sequence (events, stages, steps), {"section": index of the section it belongs to, "title": string, "steps": [3 to 7 short strings in the correct order]}; otherwise null.
+4. "mnemonic": pick a set of 3 to 6 items from the lesson that are hard to memorize; make a sentence whose words start with the same first letters as the items, in order, that is easy to remember and relates to the material. {"section": index, "items": [strings], "sentence": string, "explain": one sentence}; or null if nothing suits.
+Return JSON only: {"slides":[...],"mindmap":{...},"timeline":...,"mnemonic":...}
+LESSON: ${T}`), r => {
+      L.slides = arr(r.slides).filter(s=>s&&s.title).map(s=>({title:String(s.title), bullets:arr(s.bullets).map(String), narration:String(s.narration||'')}));
+      L.mindmap = r.mindmap && r.mindmap.label ? r.mindmap : null;
+      const t = r.timeline; L.timeline = t && arr(t.steps).length >= 3 ? {section:Math.min(Math.max(0,Number(t.section)||0),L.sections.length-1), title:String(t.title||'Put these in order'), steps:t.steps.map(String)} : null;
+      const m = r.mnemonic; L.mnemonic = m && m.sentence && arr(m.items).length ? {section:Math.min(Math.max(0,Number(m.section)||0),L.sections.length-1), items:m.items.map(String), sentence:String(m.sentence), explain:String(m.explain||'')} : null;
+    }],
+    ['audio', ask(`${ctx()}
+Write an audio lesson: a natural conversation between a Teacher and a Student that covers the whole lesson in detail, 14 to 22 turns. The Student has not read the material: they ask questions, guess, and at least twice give a plausible but wrong answer (a common misconception) that the Teacher kindly corrects. Use examples from ${L.interest} where they fit. Keep each turn under 70 words.
+Also list 4 to 8 key concepts, and tag each turn with the concept it is mainly about.
+Return JSON only: {"concepts":[string],"turns":[{"who":"Teacher"|"Student","text":string,"concept":string}]}
+LESSON: ${T}`), r => { L.concepts = arr(r.concepts).map(String); L.dialogue = arr(r.turns).filter(t=>t&&t.text).map(t=>({who:t.who==='Student'?'Student':'Teacher', text:String(t.text), concept:String(t.concept||'')})); }]
+  ];
+  jobs.forEach(([id]) => step(id,'run'));
+  await Promise.all(jobs.map(([id,p,apply]) => p.then(r => { apply(r); step(id,'done'); }).catch(() => { step(id,'fail'); L.failed = (L.failed||[]).concat(id); }).finally(() => { delete L.pending[id]; save(); render(); })));
+}
+
+function showLesson(){ $('#setup').hidden = true; $('#lesson').hidden = false; save(); render(); window.scrollTo(0,0); }
+
+const TABS = [['src','Source'],['text','Immersive text'],['slides','Slides & narration'],['audio','Audio lesson'],['map','Mind map']];
+function render(){
+  if (!L) return;
+  updateAnki();
+  $('#ltitle').textContent = L.title;
+  $('#lmeta').innerHTML = `<span class="tag">${esc(L.grade)}</span><span class="tag">Interest: ${esc(L.interest)}</span>`;
+  $('#tabs').innerHTML = TABS.map(([id,t]) => `<button role="tab" data-tab="${id}" aria-selected="${view===id}">${t}</button>`).join('');
+  const v = $('#view');
+  if (view === 'src') v.innerHTML = `<p class="small">Your original material, unchanged.</p><pre class="src">${esc(L.source)}</pre>`;
+  else if (view === 'text') v.innerHTML = immersive();
+  else if (view === 'slides') v.innerHTML = slides();
+  else if (view === 'audio') v.innerHTML = audio();
+  else v.innerHTML = mindmap();
+}
+const waiting = (id, what) => L.pending[id] ? `<div class="card small">Still writing the ${what}…</div>` : (L.failed||[]).includes(id) ? `<div class="card">The ${what} didn't come through. <button data-act="retry">Rebuild lesson</button></div>` : '';
+
+function qBlock(q, id){
+  const a = ans[id];
+  return `<div class="opts">${q.options.map((o,i) => `<button class="opt ${a==null?'':i===q.answer?'right':i===a?'wrong':''}" data-ans="${id}" data-o="${i}" ${a!=null?'disabled':''}>${'ABCDE'[i]}. ${esc(o)}</button>`).join('')}</div>${a!=null?`<p class="why"><b>${a===q.answer?'Correct.':'Not quite.'}</b> ${esc(q.why)}</p>`:''}`;
+}
+function immersive(){
+  const s = L.sections[sec];
+  const rail = `<nav class="rail" aria-label="Sections">${L.sections.map((x,i)=>`<button data-sec="${i}" aria-current="${i===sec}" class="${quizDone[i]?'done':''}">${esc(x.heading)}</button>`).join('')}</nav>`;
+  let body = `<h2 style="margin-bottom:6px">${esc(s.heading)}</h2>`;
+  if (s.paragraphs.some(p=>p.personalized)) body += `<div class="legend"><i></i>Rewritten around ${esc(L.interest)}</div>`;
+  s.paragraphs.forEach((p,j) => {
+    const eq = s.embedded.map((q,k)=>({q,k})).filter(x => x.q.p === j);
+    body += `<div class="pwrap"><p class="${p.personalized?'pz':''}">${esc(p.text)}</p>${eq.map(({k}) => `<button class="qtab" data-openq="${sec}-${k}" aria-expanded="${!!openQ[sec+'-'+k]}" aria-label="Check yourself">?</button>`).join('')}</div>`;
+    eq.forEach(({q,k}) => { const id = `e${sec}-${k}`; if (openQ[sec+'-'+k]) body += `<div class="card"><div class="kicker">Check yourself</div><h3>${esc(q.q)}</h3>${qBlock(q,id)}</div>`; });
+  });
+  if (L.timeline && L.timeline.section === sec) body += timeline();
+  if (L.mnemonic && L.mnemonic.section === sec) body += memo();
+  body += waiting('views','timeline and memory aid') ;
+  body += quiz();
+  const nav = `<div class="go">${sec>0?`<button data-sec="${sec-1}">← Previous</button>`:''}${sec<L.sections.length-1?`<button class="pri" data-sec="${sec+1}">Next section →</button>`:''}</div>`;
+  return `<div class="grid">${rail}<article class="read">${body}${nav}</article></div>`;
+}
+function timeline(){
+  const t = L.timeline;
+  if (!tlOrder.o) { const o = t.steps.map((_,i)=>i); for (let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];} if (o.every((v,i)=>v===i)) o.reverse(); tlOrder.o = o; }
+  const o = tlOrder.o, ok = tlChecked.on && o.every((v,i)=>v===i);
+  return `<div class="card"><div class="kicker">Timeline</div><h3>${esc(t.title)}</h3><p class="small">Move the steps into the right order.</p><ol class="tl">${o.map((v,i)=>`<li class="${tlChecked.on?(v===i?'right':'wrong'):''}"><span>${esc(t.steps[v])}</span><button data-tl="${i}" data-d="-1" aria-label="Move up" ${i===0?'disabled':''}>↑</button><button data-tl="${i}" data-d="1" aria-label="Move down" ${i===o.length-1?'disabled':''}>↓</button></li>`).join('')}</ol><button data-act="tlcheck">Check order</button>${tlChecked.on?`<p class="why"><b>${ok?'All in order.':'Some steps are out of place.'}</b> ${ok?'':'Green ones are right; move the red ones and check again.'}</p>`:''}</div>`;
+}
+function memo(){
+  const m = L.mnemonic;
+  const words = m.sentence.split(/(\s+)/).map(w => /\S/.test(w) ? `<b>${esc(w[0])}</b>${esc(w.slice(1))}` : w).join('');
+  return `<div class="card"><div class="kicker">Memory aid</div><p class="mn">${words}</p><p class="small" style="margin:0 0 6px">${m.items.map(esc).join(' · ')}</p><p class="why" style="margin:0">${esc(m.explain)}</p></div>`;
+}
+function quiz(){
+  const s = L.sections[sec];
+  if (!s.quiz.length) return waiting('qa','questions and quiz');
+  const d = quizDone[sec], sel = quizSel[sec] || {};
+  let h = `<div class="card quiz"><div class="kicker">Section quiz</div><h3>Check your understanding</h3>`;
+  if (d) h += `<div class="score">${d.score} / ${s.quiz.length}</div>${d.gg?`<div class="gg"><div><b style="color:var(--ok)">Glows</b><ul>${d.gg.glows.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><b style="color:var(--acc)">Grows</b><ul>${d.gg.grows.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`:'<p class="small">Writing your feedback…</p>'}`;
+  s.quiz.forEach((q,i) => {
+    h += `<div class="qi"><p style="margin:0;font-weight:500">${i+1}. ${esc(q.q)}</p><div class="opts">${q.options.map((o,k)=>`<button class="opt ${d?(k===q.answer?'right':k===sel[i]?'wrong':''):(sel[i]===k?'pick':'')}" data-qz="${i}" data-o="${k}" ${d?'disabled':''} aria-pressed="${sel[i]===k}">${'ABCDE'[k]}. ${esc(o)}</button>`).join('')}</div>${d?`<p class="why">${esc(q.why)}</p>`:''}</div>`;
+  });
+  const n = Object.keys(sel).length;
+  h += d ? `<div class="go"><button data-act="redo">Try again</button></div>` : `<div class="go"><button class="pri" data-act="submit" ${n<s.quiz.length?'disabled':''}>Submit quiz</button><span class="small">${n} of ${s.quiz.length} answered</span></div>`;
+  return h + '</div>';
+}
+async function submitQuiz(){
+  const s = L.sections[sec], sel = quizSel[sec], i0 = sec;
+  const res = s.quiz.map((q,i)=>({q:q.q, skill:q.skill, correct: sel[i]===q.answer}));
+  quizDone[i0] = {score: res.filter(r=>r.correct).length}; render(); save();
+  let gg;
+  try {
+    const r = await ask(`A ${L.grade} learner interested in ${L.interest} just took a quiz on "${s.heading}". Results: ${JSON.stringify(res)}
+Write warm, specific feedback at their reading level: 1 to 3 "glows" (strengths shown by what they got right) and 1 to 3 "grows" (what to review, naming the concept and a quick tip). If everything was right, the grow is a stretch idea. Return JSON only: {"glows":[string],"grows":[string]}`, 'quick');
+    gg = {glows:arr(r.glows).map(String), grows:arr(r.grows).map(String)};
+  } catch(e) {
+    gg = {glows: res.filter(r=>r.correct).map(r=>r.skill||r.q).slice(0,3), grows: res.filter(r=>!r.correct).map(r=>'Review: '+(r.skill||r.q)).slice(0,3)};
+  }
+  if (!gg.glows.length) gg.glows = ['You finished the whole quiz.'];
+  if (!gg.grows.length) gg.grows = ['Try explaining this section to someone else in your own words.'];
+  if (quizDone[i0]) { quizDone[i0].gg = gg; save(); render(); }
+}
+
+function slides(){
+  if (!L.slides.length) return waiting('views','slides') || '<p>No slides.</p>';
+  return `<div class="deck" id="deck" tabindex="0" aria-label="Slides">${L.slides.map((s,i)=>`<section class="slide"><h2>${esc(s.title)}</h2><ul>${s.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul><div class="n">${i+1} / ${L.slides.length}</div></section>`).join('')}</div>
+  <div class="deckbar"><button data-act="prev" aria-label="Previous slide">←</button><button data-act="next" aria-label="Next slide">→</button>${ttsApi?`<button data-act="narrate">▶ Play narration</button>`:''}<span class="small" id="slpos"></span></div>
+  <div class="narr" id="narr"></div>`;
+}
+const curSlide = () => { const d = $('#deck'); return d ? Math.round(d.scrollLeft / d.clientWidth) : 0; };
+const showNarr = () => { const n = $('#narr'), s = L.slides[curSlide()]; if (n && s) n.innerHTML = `<b style="color:var(--ink)">Narration</b><br>${esc(s.narration)}`; };
+const goSlide = d => { const deck = $('#deck'); if (!deck) return; const i = Math.max(0, Math.min(L.slides.length-1, curSlide()+d)); deck.children[i].scrollIntoView({behavior:'smooth', block:'nearest', inline:'start'}); };
+
+function audio(){
+  if (!L.dialogue.length) return waiting('audio','audio lesson') || '<p>No audio lesson.</p>';
+  return `<p class="small" style="margin-top:0">A teacher and a student talk the lesson through. ${ttsApi?'Press play to listen; the transcript follows along.':'Listening isn\'t available in this browser, so read it as a script.'}</p>
+  ${ttsApi?`<div class="go" style="margin:0 0 16px"><button class="pri" data-act="play">▶ Play lesson</button><button data-act="stop">Stop</button></div>`:''}
+  <div class="cc" id="cc">${L.concepts.map(c=>`<span data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>
+  <div>${L.dialogue.map((t,i)=>`<div class="turn ${t.who[0]}" id="t${i}"><div class="who">${t.who}</div><p>${esc(t.text)}</p></div>`).join('')}</div>`;
+}
+function hiTurn(i){
+  document.querySelectorAll('.turn.on').forEach(e=>e.classList.remove('on'));
+  const el = document.getElementById('t'+i); if (el) { el.classList.add('on'); el.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  const c = L.dialogue[i] && L.dialogue[i].concept.toLowerCase();
+  document.querySelectorAll('#cc span').forEach(s => s.classList.toggle('on', !!c && s.dataset.c.toLowerCase() === c));
+}
+
+function node(n, depth){
+  const kids = arr(n.children);
+  if (!kids.length) return `<div class="leaf"><b>${esc(n.label)}</b>${n.note?esc(n.note):''}</div>`;
+  return `<details ${depth<1?'open':''}><summary>${esc(n.label)}</summary>${n.note?`<div class="leaf">${esc(n.note)}</div>`:''}${kids.map(k=>node(k,depth+1)).join('')}</details>`;
+}
+function mindmap(){
+  if (!L.mindmap) return waiting('views','mind map') || '<p>No mind map.</p>';
+  return `<div class="go" style="margin:0 0 12px"><button data-act="expand">Expand all</button><button data-act="collapse">Collapse all</button></div><div class="mm">${node(L.mindmap,0)}</div>`;
+}
+
+/* Anki export: builds a .apkg in the browser from the lesson's own questions. The lesson is never sent anywhere.
+   Package format: legacy schema 11 (collection.anki2 + identical collection.anki21 + media), which Anki upgrades on import. */
+const ANKI_LIBS = [
+  {global:'JSZip', src:'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', sri:'sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg=='},
+  // asm.js build of SQLite: a plain script, so there is no separate .wasm file to fetch
+  {global:'initSqlJs', src:'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.13.0/sql-asm.js', sri:'sha512-JE/bQByPtv44izVzHgEJOHc0SIUzUmzHEduC9m6gF9hF6Idu3jjFMijg7jfwMpkaCPVIy9PDFiFGq5RFp047Yg=='}
+];
+// Never change the model id, field list or guid recipe: re-imports rely on them to update notes instead of duplicating them.
+const ANKI_MODEL_ID = 1764400000001, ANKI_MODEL_MOD = 1764400000;
+const ANKI_FIELDS = ['Front','Back','Lesson','Section'];
+let ankiBusy = false, ankiMsgLesson = null;
+
+const ankiText = x => String(x ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+function ankiCards(lesson){
+  const cards = [];
+  arr(lesson && lesson.sections).forEach(s => ['embedded','quiz'].forEach(kind => arr(s && s[kind]).forEach(raw => {
+    const q = normQ(raw); if (!q) return;
+    const options = q.options.map(ankiText), front = ankiText(q.q), right = options[q.answer];
+    if (!front || !right) return;
+    cards.push({kind, heading:ankiText(s.heading) || 'Section', front, right, others:options.filter((o,i) => o && i !== q.answer), why:ankiText(q.why)});
+  })));
+  return cards;
+}
+function ankiMessage(text, isError){
+  const m = $('#ankimsg'); m.textContent = text; m.className = isError ? 'err' : ''; ankiMsgLesson = L;
+}
+function updateAnki(){
+  let n = 0;
+  try { n = ankiCards(L).length; } catch(e){}
+  const b = $('#anki');
+  b.disabled = ankiBusy || !n;
+  b.textContent = ankiBusy ? 'Building deck…' : 'Download Anki deck';
+  b.title = n ? '' : 'Available once this lesson has questions';
+  if (ankiMsgLesson !== L) ankiMessage('');
+}
+function loadScript(lib){
+  if (window[lib.global]) return Promise.resolve();
+  return lib.loading || (lib.loading = new Promise((resolve, reject) => {
+    const el = document.createElement('script');
+    const fail = () => { clearTimeout(timer); el.remove(); lib.loading = null; reject({message:'Couldn\'t load the deck builder from cdnjs.cloudflare.com. Check your connection or content blocker, then try again.'}); };
+    const timer = setTimeout(fail, 30000);
+    el.onload = () => { if (!window[lib.global]) return fail(); clearTimeout(timer); resolve(); };
+    el.onerror = fail;
+    el.integrity = lib.sri; el.crossOrigin = 'anonymous'; el.referrerPolicy = 'no-referrer'; el.src = lib.src;
+    document.head.appendChild(el);
+  }));
+}
+const hashBytes = async (alg, text) => new Uint8Array(await crypto.subtle.digest(alg, new TextEncoder().encode(text)));
+// Same base91 alphabet Anki uses for its own guids.
+async function ankiGuid(parts){
+  const table = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&()*+,-./:;<=>?@[]^_`{|}~';
+  let n = (await hashBytes('SHA-256', JSON.stringify(parts))).slice(0,8).reduce((a,b) => (a << 8n) | BigInt(b), 0n), out = '';
+  do { out = table[Number(n % 91n)] + out; n /= 91n; } while (n);
+  return out;
+}
+// Anki's field checksum: first 32 bits of SHA-1 of the first field with HTML stripped and entities decoded.
+const ankiChecksum = async plain => new DataView((await hashBytes('SHA-1', plain)).buffer).getUint32(0);
+const ankiTag = (prefix, text) => prefix + '::' + text.replace(/[\s"]+/g, '_').replace(/:+/g, ':').replace(/^:|:$/g, '');
+function ankiBack(c){
+  return `<div><b>${esc(c.right)}</b></div>${c.why?`<div style="margin-top:.8em">${esc(c.why)}</div>`:''}${c.others.length?`<div style="margin-top:1.2em;font-size:.75em;opacity:.7">Other options:${c.others.map(o=>`<div>${esc(o)}</div>`).join('')}</div>`:''}`;
+}
+function ankiFileName(title){
+  let n = Array.from(title.replace(/[<>:"\/\\|?*\p{C}]+/gu, ' ').replace(/\s+/g, ' ')).slice(0,80).join('').replace(/^[. ]+|[. ]+$/g, '') || 'lesson';
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n)) n = '_' + n;
+  return n + '.apkg';
+}
+// Takes a snapshot of the lesson up front, so later changes to L don't affect a build in progress.
+async function ankiNotes(title, cards){
+  const notes = new Map();
+  for (const c of cards) {
+    const guid = await ankiGuid([title, c.heading, c.front, c.right]);
+    const tags = [ankiTag('layers', c.kind), ankiTag('lesson', title), ankiTag('section', c.heading)];
+    const seen = notes.get(guid); // the same question asked twice in a section is one note
+    if (seen) { tags.forEach(t => seen.tags.add(t)); continue; }
+    const fields = [esc(c.front), ankiBack(c), esc(title), esc(c.heading)];
+    notes.set(guid, {guid, fields, tags:new Set(tags), sfld:c.front, csum:await ankiChecksum(c.front)});
+  }
+  return [...notes.values()];
+}
+const ANKI_SCHEMA = `
+CREATE TABLE col (id integer primary key, crt integer not null, mod integer not null, scm integer not null, ver integer not null, dty integer not null, usn integer not null, ls integer not null, conf text not null, models text not null, decks text not null, dconf text not null, tags text not null);
+CREATE TABLE notes (id integer primary key, guid text not null, mid integer not null, mod integer not null, usn integer not null, tags text not null, flds text not null, sfld integer not null, csum integer not null, flags integer not null, data text not null);
+CREATE TABLE cards (id integer primary key, nid integer not null, did integer not null, ord integer not null, mod integer not null, usn integer not null, type integer not null, queue integer not null, due integer not null, ivl integer not null, factor integer not null, reps integer not null, lapses integer not null, left integer not null, odue integer not null, odid integer not null, flags integer not null, data text not null);
+CREATE TABLE revlog (id integer primary key, cid integer not null, usn integer not null, ease integer not null, ivl integer not null, lastIvl integer not null, factor integer not null, time integer not null, type integer not null);
+CREATE TABLE graves (usn integer not null, oid integer not null, type integer not null);
+CREATE INDEX ix_notes_usn on notes (usn);
+CREATE INDEX ix_cards_usn on cards (usn);
+CREATE INDEX ix_revlog_usn on revlog (usn);
+CREATE INDEX ix_cards_nid on cards (nid);
+CREATE INDEX ix_cards_sched on cards (did, queue, due);
+CREATE INDEX ix_revlog_cid on revlog (cid);
+CREATE INDEX ix_notes_csum on notes (csum);`;
+function ankiCollection(SQL, deckName, deckId, notes){
+  const ms = Date.now(), now = Math.floor(ms / 1000);
+  const deck = (id, name) => ({id, name, mod:now, usn:-1, desc:'', dyn:0, conf:1, collapsed:false, browserCollapsed:false, extendNew:0, extendRev:50, newToday:[0,0], revToday:[0,0], lrnToday:[0,0], timeToday:[0,0]});
+  const conf = {activeDecks:[1], addToCur:true, collapseTime:1200, curDeck:1, curModel:String(ANKI_MODEL_ID), dueCounts:true, estTimes:true, newBury:true, newSpread:0, nextPos:notes.length+1, sortBackwards:false, sortType:'noteFld', timeLim:0};
+  const model = {id:ANKI_MODEL_ID, name:'Layers Basic', type:0, mod:ANKI_MODEL_MOD, usn:-1, sortf:0, did:deckId, tags:[], vers:[], req:[[0,'any',[0]]],
+    flds:ANKI_FIELDS.map((name,ord) => ({name, ord, sticky:false, rtl:false, font:'Arial', size:20, media:[]})),
+    tmpls:[{name:'Card 1', ord:0, qfmt:'{{Front}}', afmt:'{{FrontSide}}<hr id=answer>{{Back}}<div class="src">{{Lesson}} · {{Section}}</div>', bqfmt:'', bafmt:'', did:null, bfont:'', bsize:0}],
+    css:'.card{font-family:Arial,sans-serif;font-size:20px;line-height:1.4;text-align:center;color:black;background-color:white}\n.src{margin-top:1.5em;font-size:12px;opacity:.55}',
+    latexPre:'\\documentclass[12pt]{article}\n\\special{papersize=3in,5in}\n\\usepackage[utf8]{inputenc}\n\\usepackage{amssymb,amsmath}\n\\pagestyle{empty}\n\\setlength{\\parindent}{0in}\n\\begin{document}\n', latexPost:'\\end{document}', latexsvg:false};
+  const dconf = {1:{id:1, name:'Default', mod:0, usn:0, maxTaken:60, autoplay:true, timer:0, replayq:true, dyn:false,
+    new:{bury:false, delays:[1,10], initialFactor:2500, ints:[1,4,7], order:1, perDay:20, separate:true},
+    rev:{bury:false, ease4:1.3, fuzz:0.05, ivlFct:1, maxIvl:36500, minSpace:1, perDay:200},
+    lapse:{delays:[10], leechAction:0, leechFails:8, minInt:1, mult:0}}};
+  const db = new SQL.Database();
+  try {
+    db.run(ANKI_SCHEMA);
+    db.run('INSERT INTO col VALUES (1,?,?,?,11,0,0,0,?,?,?,?,?)', [now, ms, ms, JSON.stringify(conf), JSON.stringify({[ANKI_MODEL_ID]:model}), JSON.stringify({1:deck(1,'Default'), [deckId]:deck(deckId,deckName)}), JSON.stringify(dconf), '{}']);
+    notes.forEach((n,i) => {
+      const id = ms + i;
+      db.run('INSERT INTO notes VALUES (?,?,?,?,-1,?,?,?,?,0,\'\')', [id, n.guid, ANKI_MODEL_ID, now, ` ${[...n.tags].join(' ')} `, n.fields.join('\x1f'), n.sfld, n.csum]);
+      // type 0, queue 0 = new card; due is its position in the new queue
+      db.run('INSERT INTO cards VALUES (?,?,?,0,?,-1,0,0,?,0,0,0,0,0,0,0,0,\'\')', [id, id, deckId, now, i+1]);
+    });
+    return db.export();
+  } finally { db.close(); }
+}
+async function downloadAnki(){
+  if (ankiBusy || !L) return;
+  const lesson = L, title = ankiText(lesson.title) || 'Your lesson', cards = ankiCards(lesson);
+  if (!cards.length) return;
+  ankiBusy = true; ankiMessage(''); updateAnki();
+  try {
+    await Promise.all(ANKI_LIBS.map(loadScript));
+    const SQL = await window.initSqlJs();
+    const deckName = 'Layers::' + (title.replace(/:{2,}/g, ':').replace(/^[: ]+|[: ]+$/g, '') || 'Lesson');
+    const deckId = new DataView((await hashBytes('SHA-256', deckName)).buffer).getUint32(0) + 2**32;
+    const data = ankiCollection(SQL, deckName, deckId, await ankiNotes(title, cards));
+    const zip = new window.JSZip();
+    zip.file('collection.anki2', data); zip.file('collection.anki21', data); zip.file('media', '{}');
+    const blob = await zip.generateAsync({type:'blob', compression:'DEFLATE'});
+    const a = document.createElement('a'), name = ankiFileName(title);
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    if (L === lesson) ankiMessage(`Deck ready: ${name}`);
+  } catch(e) {
+    if (L === lesson) ankiMessage((e && e.message) || 'Couldn\'t build the Anki deck. Try again.', true);
+  } finally { ankiBusy = false; updateAnki(); }
+}
+
+async function speak(lines){
+  if (!ttsApi) return;
+  try { await ttsApi.speak(lines); } catch(e) {}
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.int) { interest = d.int; $('#custom').value = ''; drawChips(); return; }
+  if (b.id === 'aiclear') { const cur = formAi(); cur.key = ''; $('#aikey').value = ''; saveAi(cur); updateAiUi(); return; }
+  if (b.id === 'gen') return generate();
+  if (b.id === 'resume') { try { const o = JSON.parse(localStorage.getItem(KEY)); L = o.L; quizDone = o.quizDone || {}; L.pending = {}; sec = 0; view = 'text'; showLesson(); } catch(err) { $('#err').textContent = 'Couldn\'t open the saved lesson.'; } return; }
+  if (b.id === 'anki') return downloadAnki();
+  if (b.id === 'newl') { if (ttsApi) ttsApi.stop(); $('#lesson').hidden = true; $('#setup').hidden = false; $('#steps').innerHTML = ''; $('#resume').hidden = !L; return; }
+  if (d.tab) { if (ttsApi) ttsApi.stop(); view = d.tab; render(); if (view==='slides') showNarr(); return; }
+  if (d.sec) { sec = +d.sec; tlOrder = L.timeline && L.timeline.section === sec ? tlOrder : tlOrder; render(); window.scrollTo({top: $('#tabs').offsetTop, behavior:'smooth'}); return; }
+  if (d.openq) { openQ[d.openq] = !openQ[d.openq]; render(); return; }
+  if (d.ans) { const [s,k] = d.ans.slice(1).split('-').map(Number); ans[d.ans] = +d.o; render(); return; }
+  if (d.qz) { (quizSel[sec] = quizSel[sec] || {})[+d.qz] = +d.o; render(); return; }
+  if (d.tl) { const i = +d.tl, j = i + +d.d, o = tlOrder.o; [o[i],o[j]] = [o[j],o[i]]; tlChecked.on = false; render(); return; }
+  const act = d.act;
+  if (act === 'tlcheck') { tlChecked.on = true; render(); }
+  else if (act === 'submit') submitQuiz();
+  else if (act === 'redo') { delete quizDone[sec]; delete quizSel[sec]; save(); render(); }
+  else if (act === 'prev') goSlide(-1);
+  else if (act === 'next') goSlide(1);
+  else if (act === 'narrate') { const s = L.slides[curSlide()]; if (s) speak([{text:s.narration, voice:'rounded'}]); }
+  else if (act === 'play') speak(L.dialogue.map((t,i)=>({text:t.text, voice:t.who==='Teacher'?'rounded':'airy', id:'t'+i})));
+  else if (act === 'stop') { if (ttsApi) ttsApi.stop(); }
+  else if (act === 'expand' || act === 'collapse') document.querySelectorAll('.mm details').forEach(x => x.open = act === 'expand');
+  else if (act === 'retry') { $('#lesson').hidden = true; $('#setup').hidden = false; $('#src').value = L.source; }
+});
+document.addEventListener('keydown', e => { if (view==='slides' && !$('#lesson').hidden && (e.key==='ArrowLeft'||e.key==='ArrowRight') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); goSlide(e.key==='ArrowLeft'?-1:1); } });
+document.addEventListener('scroll', e => { if (e.target && e.target.id === 'deck') { clearTimeout(window.__sn); window.__sn = setTimeout(showNarr, 120); } }, true);
+
+function bindClaudeTts(t){
+  if (!t) return false;
+  ttsApi = t;
+  t.onLine(({id}) => { if (id && id[0]==='t') hiTurn(+id.slice(1)); });
+  t.onState(({state}) => { if (state === 'idle') { document.querySelectorAll('.turn.on').forEach(x=>x.classList.remove('on')); document.querySelectorAll('#cc span.on').forEach(x=>x.classList.remove('on')); } });
+  return true;
+}
+function bindBrowserTts(){
+  if (ttsApi) return;
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+  const hooks = {line:null, state:null};
+  ttsApi = {
+    speak(lines){
+      this.stop();
+      const list = arr(lines).map(x => x && typeof x === 'object' ? x : {text:String(x||'')});
+      return new Promise(resolve => {
+        const next = i => {
+          if (i >= list.length) { hooks.state && hooks.state({state:'idle'}); resolve(); return; }
+          const line = list[i], u = new SpeechSynthesisUtterance(String(line.text||''));
+          const vs = (synth.getVoices && synth.getVoices()) || [];
+          const teacher = vs.find(v => /male|daniel|alex|david|fred|george/i.test((v.name||'')+' '+(v.voiceURI||''))) || vs[0];
+          const student = vs.find(v => v !== teacher && /female|samantha|victoria|karen|zira|salli/i.test((v.name||'')+' '+(v.voiceURI||''))) || vs[1] || vs[0];
+          const studentLine = line.voice === 'airy';
+          if (studentLine && student) u.voice = student; else if (teacher) u.voice = teacher;
+          u.pitch = studentLine ? 1.25 : 0.9;
+          u.onstart = () => { if (line.id) hooks.line && hooks.line({id:line.id}); };
+          u.onend = () => next(i+1);
+          u.onerror = () => next(i+1);
+          hooks.state && hooks.state({state:'playing'});
+          synth.speak(u);
+        };
+        next(0);
+      });
+    },
+    stop(){ try { synth.cancel(); } catch(e){} hooks.state && hooks.state({state:'idle'}); },
+    onLine(fn){ hooks.line = fn; },
+    onState(fn){ hooks.state = fn; }
+  };
+  ttsApi.onLine(({id}) => { if (id && id[0]==='t') hiTurn(+id.slice(1)); });
+  ttsApi.onState(({state}) => { if (state === 'idle') { document.querySelectorAll('.turn.on').forEach(x=>x.classList.remove('on')); document.querySelectorAll('#cc span.on').forEach(x=>x.classList.remove('on')); } });
+}
+if (window.claude && claude.use) claude.use('tts').then(t => {
+  if (!bindClaudeTts(t)) bindBrowserTts();
+  if (L) render();
+}).catch(() => { bindBrowserTts(); if (L) render(); });
+else bindBrowserTts();
+}
+</script>
+</body>
+</html>
