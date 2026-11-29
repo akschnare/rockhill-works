@@ -99,6 +99,18 @@ main {
   line-height: 1.2;
 }
 
+/* Card visual: the logo image already carries the name, so the h3 holds only the image. */
+.card-visual {
+  margin-bottom: 0.25rem;
+}
+
+.card-visual img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
 .status {
   display: inline-block;
   margin-top: 0.75rem;
