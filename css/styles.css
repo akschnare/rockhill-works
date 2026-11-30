@@ -53,7 +53,7 @@ p {
   text-align: center;
 }
 
-/* The JPEG has its own cream margin, so the circle renders a little smaller than this box. */
+/* The live logo is a transparent PNG lockup (img/logo.png), so the artwork sits on the cream page background. */
 .wordmark img {
   display: block;
   width: clamp(16rem, 72vw, 18rem);
