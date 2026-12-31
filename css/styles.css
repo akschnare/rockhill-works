@@ -397,3 +397,24 @@ main {
     flex-basis: 100%;
   }
 }
+
+/* Around the Cans: reuses the S/84 layout. */
+.atc-logo {
+  margin: 1rem 0 0;
+}
+
+.atc-logo img {
+  display: block;
+  width: 16rem;
+  max-width: 100%;
+  height: auto;
+}
+
+.atc-overview {
+  margin: 1.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.atc-overview li + li {
+  margin-top: 0.75rem;
+}
