@@ -382,3 +382,18 @@ main {
     flex-basis: calc(64% - 0.96rem);
   }
 }
+
+/* 20 Oceanview Drive: reuses the S/84 layout, with wider landscape images. */
+.card-visual img.s84-card-image.oceanview-card-image {
+  max-width: 100%;
+}
+
+.oceanview-intro {
+  margin-top: 1rem;
+}
+
+@media (min-width: 48rem) {
+  .s84-page.oceanview-page .s84-gallery > li.oceanview-gallery-plan {
+    flex-basis: 100%;
+  }
+}
