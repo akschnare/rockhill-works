@@ -184,3 +184,201 @@ main {
     padding: 2.25rem 2.5rem;
   }
 }
+
+/* S/84 */
+.s84-card-image,
+.card-visual img.s84-card-image {
+  width: 100%;
+  max-width: 18rem;
+  height: auto;
+  margin: 0 auto 1rem;
+}
+
+.s84-card-title {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+
+.s84-page {
+  overflow-wrap: break-word;
+}
+
+.s84-page a {
+  color: var(--green);
+}
+
+.s84-page a:focus-visible,
+.s84-card-title:focus-visible,
+.masthead a:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+
+.s84-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 0.2em;
+}
+
+.s84-back-bottom {
+  margin-top: 2.5rem;
+}
+
+.s84-title {
+  margin-top: 1rem;
+  font-size: 2.5rem;
+  line-height: 1.15;
+}
+
+.s84-tagline {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: var(--green-muted);
+}
+
+.s84-page .s84-note {
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  color: var(--green-muted);
+}
+
+.s84-section {
+  margin-top: 2.5rem;
+}
+
+.s84-section h2 {
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--green);
+  font-size: 1.625rem;
+  line-height: 1.25;
+}
+
+.s84-section h3 {
+  margin-top: 1.5rem;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.s84-section p + p,
+.s84-section ul + p {
+  margin-top: 1rem;
+}
+
+.s84-section ul {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.s84-section li + li {
+  margin-top: 0.75rem;
+}
+
+.s84-specs {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-top: 1px solid #b8c5bc;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.s84-specs tr {
+  display: block;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #b8c5bc;
+}
+
+.s84-specs th,
+.s84-specs td {
+  display: block;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.s84-page .s84-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.s84-page .s84-gallery li + li {
+  margin-top: 0;
+}
+
+.s84-gallery figure {
+  margin: 0;
+}
+
+.s84-gallery a {
+  display: block;
+}
+
+.s84-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
+}
+
+.s84-gallery figcaption {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  color: var(--green-muted);
+}
+
+@media (min-width: 48rem) {
+  .s84-title {
+    font-size: 3rem;
+  }
+
+  .s84-section {
+    margin-top: 3rem;
+  }
+
+  .s84-specs {
+    font-size: 1.0625rem;
+  }
+
+  .s84-specs tr {
+    display: table-row;
+    padding: 0;
+  }
+
+  .s84-specs th,
+  .s84-specs td {
+    display: table-cell;
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-bottom: 1px solid #b8c5bc;
+  }
+
+  .s84-specs th {
+    width: 36%;
+  }
+
+  .s84-page .s84-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+  }
+
+  .s84-page .s84-gallery > li {
+    flex: 0 0 calc(50% - 0.75rem);
+    min-width: 0;
+  }
+
+  /* The square profile and the next landscape image share a row at equal height. */
+  .s84-page .s84-gallery > li.s84-gallery-profile {
+    flex-basis: calc(36% - 0.54rem);
+  }
+
+  .s84-page .s84-gallery > li.s84-gallery-profile + li {
+    flex-basis: calc(64% - 0.96rem);
+  }
+}
